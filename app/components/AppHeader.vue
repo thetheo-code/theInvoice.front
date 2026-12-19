@@ -25,8 +25,8 @@ async function onLogout() {
 
 <style scoped>
 .brand { color: inherit; text-decoration: none; }
-.app-nav { display: flex; gap: var(--space-m); margin-left: var(--space-l); font-size: var(--font-size-nav); }
-.app-nav a { color: inherit; text-decoration: none; }
-.app-nav a.router-link-exact-active { font-weight: var(--font-weight-semibold); }
-.app-logout { margin-left: auto; padding: var(--space-xs) var(--space-m); font-size: var(--font-size-nav); }
+.app-nav { display: flex; gap: var(--space-m); margin-left: var(--space-l); font-size: var(--font-size-nav); text-transform: uppercase; letter-spacing: 0.07em; }
+.app-nav a { color: var(--color-muted); text-decoration: none; }
+.app-nav a.router-link-exact-active { color: var(--color-text); font-weight: var(--font-weight-semibold); }
+.app-logout { margin-left: auto; padding: var(--space-xs) var(--space-m); font-size: var(--font-size-nav); text-transform: uppercase; letter-spacing: 0.07em; }
 </style>

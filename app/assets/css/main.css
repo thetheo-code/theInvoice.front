@@ -4,6 +4,7 @@
   --color-text: #1a1a1a;
   --color-border: #e5e5e5;
   --color-line: #999;
+  --color-muted: #999;
   --color-error: #b00020;
   --color-primary: #1a1a1a;
   --color-on-primary: #fff;
@@ -12,7 +13,7 @@
   --font-size-base: 18px;
   --font-size-heading: 28px;
   --font-size-brand: 22px;
-  --font-size-nav: 15px;
+  --font-size-nav: 13px;
   --font-weight-light: 300;
   --font-weight-bold: 700;
   --font-weight-semibold: 600;

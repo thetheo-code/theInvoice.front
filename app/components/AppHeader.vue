@@ -1,0 +1,32 @@
+<script setup lang="ts">
+const { isLoggedIn, logout } = useAuth()
+
+async function onLogout() {
+  await logout()
+  await navigateTo('/login')
+}
+</script>
+
+<template>
+  <header class="app-header">
+    <NuxtLink to="/" class="brand">The<b>Invoice</b></NuxtLink>
+    <!-- Menü je nach Zustand: eingeloggt = Navigation, sonst nur Logo -->
+    <template v-if="isLoggedIn">
+      <nav class="app-nav">
+        <NuxtLink to="/">Dashboard</NuxtLink>
+        <NuxtLink to="/ausgangsrechnungen">Ausgangsrechnungen</NuxtLink>
+        <NuxtLink to="/eingangsrechnungen">Eingangsrechnungen</NuxtLink>
+        <NuxtLink to="/kontakte">Kontakte</NuxtLink>
+      </nav>
+      <button class="btn app-logout" @click="onLogout">Logout</button>
+    </template>
+  </header>
+</template>
+
+<style scoped>
+.brand { color: inherit; text-decoration: none; }
+.app-nav { display: flex; gap: var(--space-m); margin-left: var(--space-l); font-size: var(--font-size-nav); }
+.app-nav a { color: inherit; text-decoration: none; }
+.app-nav a.router-link-exact-active { font-weight: var(--font-weight-semibold); }
+.app-logout { margin-left: auto; padding: var(--space-xs) var(--space-m); font-size: var(--font-size-nav); }
+</style>

@@ -1,4 +1,87 @@
-body {
-  font-family: 'Inter Variable', system-ui, sans-serif;
-  letter-spacing: -0.01em;
+/* Design tokens: hier global einstellen */
+:root {
+  --color-bg: #fff;
+  --color-text: #1a1a1a;
+  --color-border: #e5e5e5;
+  --color-line: #999;
+  --color-error: #b00020;
+  --color-primary: #1a1a1a;
+  --color-on-primary: #fff;
+
+  --font-family: 'Inter Variable', system-ui, sans-serif;
+  --font-size-base: 18px;
+  --font-size-heading: 28px;
+  --font-size-brand: 22px;
+  --font-size-nav: 15px;
+  --font-weight-light: 300;
+  --font-weight-bold: 700;
+  --font-weight-semibold: 600;
+
+  --space-xs: 8px;
+  --space-s: 14px;
+  --space-m: 24px;
+  --space-l: 48px;
+
+  --radius-pill: 999px;
+  --header-height: 56px;
+  --transition: 0.2s;
 }
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+/* Kopfleiste mit Logo */
+.app-header {
+  display: flex;
+  align-items: center;
+  height: var(--header-height);
+  padding: 0 var(--space-m);
+  border-bottom: 1px solid var(--color-border);
+}
+.brand { font-size: var(--font-size-brand); font-weight: var(--font-weight-light); }
+.brand b { font-weight: var(--font-weight-bold); }
+
+/* Überschrift */
+.heading {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--font-size-heading);
+}
+
+/* Textfeld nur mit Unterstrich */
+.field {
+  width: 100%;
+  padding: var(--space-xs) 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-base);
+}
+
+/* Fehlermeldung */
+.alert { margin: 0; color: var(--color-error); }
+
+/* Button als Pille */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px var(--space-m);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.btn:hover:not(:disabled) { background: var(--color-bg); color: var(--color-primary); }
+.btn:disabled { opacity: 0.6; cursor: default; }

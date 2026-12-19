@@ -1,13 +1,18 @@
+<script setup lang="ts">
+const { isLoggedIn } = useAuth()
+</script>
+
 <template>
-  <div style="background: #fff; min-height: 100vh">
-    <nav style="display: flex; gap: 24px; padding: 16px; border-bottom: 1px solid #ddd">
-      <NuxtLink to="/">DASHBOARD</NuxtLink>
-      <NuxtLink to="/ausgangsrechnungen">AUSGANGSRECHNUNGEN</NuxtLink>
-      <NuxtLink to="/eingangsrechnungen">EINGANGSRECHNUNGEN</NuxtLink>
-      <NuxtLink to="/kontakte">KONTAKTE</NuxtLink>
-    </nav>
-    <main style="padding: 16px">
+  <div class="app">
+    <AppHeader />
+    <main class="app-main" :class="{ 'app-main--padded': isLoggedIn }">
       <NuxtPage />
     </main>
   </div>
 </template>
+
+<style scoped>
+.app { min-height: 100vh; display: flex; flex-direction: column; background: var(--color-bg); }
+.app-main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.app-main--padded { padding: var(--space-m); display: block; }
+</style>

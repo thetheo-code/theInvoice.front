@@ -65,7 +65,7 @@ function filtern(key: keyof typeof typen) {
   page.value = 1
 }
 
-const { data, error } = await useFetch<{ data: Kontakt[], meta: { current_page: number, last_page: number, total: number } }>(`${apiBase}/kontakte`, {
+const { data, error, status } = await useFetch<{ data: Kontakt[], meta: { current_page: number, last_page: number, total: number } }>(`${apiBase}/kontakte`, {
   headers: { Accept: 'application/json', Authorization: `Bearer ${token.value}` },
   query: computed(() => ({
     page: page.value,
@@ -74,8 +74,33 @@ const { data, error } = await useFetch<{ data: Kontakt[], meta: { current_page: 
   }))
 })
 
-const kontakte = computed(() => data.value?.data ?? [])
+// Seite 1 ersetzt die Liste (neue Suche/Filter), weitere Seiten werden angehängt
+const kontakte = ref<Kontakt[]>([])
+watch(data, (d) => {
+  if (!d) return
+  kontakte.value = d.meta.current_page === 1 ? d.data : [...kontakte.value, ...d.data]
+}, { immediate: true })
 const meta = computed(() => data.value?.meta)
+
+// Endlos scrollen: erreicht das Ende der Liste den Sichtbereich, kommt die nächste Seite
+const ende = useTemplateRef<HTMLElement>('ende')
+let beobachter: IntersectionObserver | undefined
+function nachladen() {
+  if (status.value !== 'pending' && meta.value && page.value < meta.value.last_page) page.value++
+}
+onMounted(() => {
+  beobachter = new IntersectionObserver(([e]) => e?.isIntersecting && nachladen(), { rootMargin: '400px' })
+  watch(ende, (el, alt) => {
+    if (alt) beobachter?.unobserve(alt)
+    if (el) beobachter?.observe(el)
+  }, { immediate: true })
+  // Ende ist nach dem Laden noch sichtbar (großer Bildschirm): erneut prüfen
+  watch(kontakte, async () => {
+    await nextTick()
+    if (ende.value) { beobachter?.unobserve(ende.value); beobachter?.observe(ende.value) }
+  })
+})
+onBeforeUnmount(() => beobachter?.disconnect())
 </script>
 
 <template>
@@ -136,16 +161,9 @@ const meta = computed(() => data.value?.meta)
     </table>
   </div>
 
-  <nav v-if="meta && !error" class="pager" aria-label="Seiten">
-    <span>{{ meta.total }} Kontakte</span>
-    <!-- shortcut: zeigt alle Seitenzahlen; ab ca. 10 Seiten mit "…" kürzen -->
-    <button
-      v-for="n in meta.last_page" :key="n" type="button" class="filter"
-      :aria-label="`Seite ${n}`" :aria-pressed="page === n" :aria-current="page === n ? 'page' : undefined" @click="page = n"
-    >
-      {{ n }}
-    </button>
-  </nav>
+  <div v-if="kontakte.length && !error" ref="ende" class="pager">
+    <span>{{ kontakte.length }} von {{ meta?.total }} Kontakten</span>
+  </div>
 </template>
 
 <style scoped>

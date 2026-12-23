@@ -65,7 +65,42 @@ function filtern(key: keyof typeof typen) {
   page.value = 1
 }
 
-const { data, error, status } = await useFetch<{ data: Kontakt[], meta: { current_page: number, last_page: number, total: number } }>(`${apiBase}/kontakte`, {
+const leer = () => ({ typ: 'kunde', kontaktnummer: '', firmenname: '', ansprechpartner: '', strasse: '', plz: '', ort: '', land: 'DE', email: '', telefon: '', notizen: '' })
+const form = ref(leer())
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const fehler = ref<Record<string, string[]>>({})
+const meldung = ref('')
+const speichert = ref(false)
+
+function neu() {
+  form.value = leer()
+  fehler.value = {}
+  meldung.value = ''
+  dialog.value?.showModal()
+}
+
+async function speichern() {
+  speichert.value = true
+  fehler.value = {}
+  meldung.value = ''
+  try {
+    await $fetch(`${apiBase}/kontakte`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token.value}` },
+      body: form.value
+    })
+    dialog.value?.close()
+    // Liste ab Seite 1 neu laden (Suche/Filter bleiben)
+    page.value === 1 ? await refresh() : (page.value = 1)
+  } catch (e: any) {
+    fehler.value = e?.data?.errors ?? {}
+    meldung.value = e?.data?.message ?? 'Kontakt konnte nicht gespeichert werden.'
+  } finally {
+    speichert.value = false
+  }
+}
+
+const { data, error, status, refresh } = await useFetch<{ data: Kontakt[], meta: { current_page: number, last_page: number, total: number } }>(`${apiBase}/kontakte`, {
   headers: { Accept: 'application/json', Authorization: `Bearer ${token.value}` },
   query: computed(() => ({
     page: page.value,
@@ -104,7 +139,14 @@ onBeforeUnmount(() => beobachter?.disconnect())
 </script>
 
 <template>
-  <h1 class="heading">Kontakte</h1>
+  <div class="kopf">
+    <h1 class="heading">Kontakte</h1>
+    <button type="button" class="symbol" aria-label="Neuen Kontakt anlegen" @click="neu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  </div>
   <div class="toolbar">
     <div v-if="filterOffen" id="typfilter" class="filtergruppe" role="group" aria-label="Nach Typ filtern">
       <button v-for="(label, key) in typen" :key="key" type="button" class="filter" :aria-pressed="typ === key" @click="filtern(key)">
@@ -164,9 +206,72 @@ onBeforeUnmount(() => beobachter?.disconnect())
   <div v-if="kontakte.length && !error" ref="ende" class="pager">
     <span>{{ kontakte.length }} von {{ meta?.total }} Kontakten</span>
   </div>
+
+  <dialog ref="dialog" class="dialog" aria-labelledby="dialog-titel" @click.self="dialog?.close()">
+    <form class="dform" @submit.prevent="speichern">
+      <h2 id="dialog-titel" class="dtitel">Neuer Kontakt</h2>
+      <label>Typ
+        <select v-model="form.typ" class="field">
+          <option value="kunde">Kunde</option>
+          <option value="lieferant">Lieferant</option>
+          <option value="beides">Kunde &amp; Lieferant</option>
+        </select>
+      </label>
+      <label>Kontaktnummer *
+        <input v-model="form.kontaktnummer" class="field" required>
+        <small v-for="m in fehler.kontaktnummer" :key="m" class="alert">{{ m }}</small>
+      </label>
+      <label>Firmenname
+        <input v-model="form.firmenname" class="field" autocomplete="organization">
+        <small v-for="m in fehler.firmenname" :key="m" class="alert">{{ m }}</small>
+      </label>
+      <label>Ansprechpartner
+        <input v-model="form.ansprechpartner" class="field" autocomplete="name">
+        <small v-for="m in fehler.ansprechpartner" :key="m" class="alert">{{ m }}</small>
+      </label>
+      <label class="voll">Straße *
+        <input v-model="form.strasse" class="field" required autocomplete="street-address">
+      </label>
+      <label>PLZ *
+        <input v-model="form.plz" class="field" required autocomplete="postal-code">
+      </label>
+      <label>Ort *
+        <input v-model="form.ort" class="field" required autocomplete="address-level2">
+      </label>
+      <label>Land (2 Buchstaben) *
+        <input v-model="form.land" class="field" required minlength="2" maxlength="2" autocomplete="country">
+        <small v-for="m in fehler.land" :key="m" class="alert">{{ m }}</small>
+      </label>
+      <label>E-Mail
+        <input v-model="form.email" class="field" type="email" autocomplete="email">
+        <small v-for="m in fehler.email" :key="m" class="alert">{{ m }}</small>
+      </label>
+      <label>Telefon
+        <input v-model="form.telefon" class="field" type="tel" autocomplete="tel">
+      </label>
+      <label class="voll">Notizen
+        <textarea v-model="form.notizen" class="field" rows="3" />
+      </label>
+      <p v-if="meldung" role="alert" class="alert voll">{{ meldung }}</p>
+      <div class="aktionen voll">
+        <button type="button" class="filter" @click="dialog?.close()">Abbrechen</button>
+        <button type="submit" class="btn" :disabled="speichert">{{ speichert ? '…' : 'Speichern' }}</button>
+      </div>
+    </form>
+  </dialog>
 </template>
 
 <style scoped>
+.kopf { display: flex; align-items: center; justify-content: space-between; }
+.dialog { width: min(640px, 92vw); max-height: 90vh; padding: var(--space-l); border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-bg); color: inherit; }
+.dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+.dform { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s) var(--space-m); }
+.dform label { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-nav); color: var(--color-muted); }
+.dform small { font-size: 13px; }
+.dtitel { grid-column: 1 / -1; margin: 0; }
+.voll { grid-column: 1 / -1; }
+.aktionen { display: flex; justify-content: flex-end; gap: var(--space-s); }
+@media (max-width: 720px) { .dform { grid-template-columns: 1fr; } }
 .toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-bottom: var(--space-m); }
 .suche { display: flex; align-items: center; gap: var(--space-xs); }
 .filtergruppe { display: flex; flex-wrap: wrap; gap: var(--space-xs); }

@@ -159,9 +159,8 @@ const meta = computed(() => data.value?.meta)
 .filter[aria-pressed='true'] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 .pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-top: var(--space-m); font-size: var(--font-size-nav); }
 .pager span { margin-right: auto; color: var(--color-muted); }
-.scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th { padding: 0 var(--space-s) var(--space-xs); border-bottom: 1px solid var(--color-text); text-align: left; font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); color: var(--color-muted); white-space: nowrap; }
+th { position: sticky; top: var(--header-height); background: var(--color-bg); padding: var(--space-xs) var(--space-s); border-bottom: 1px solid var(--color-text); text-align: left; font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); color: var(--color-muted); white-space: nowrap; }
 td { padding: var(--space-s); border-bottom: 1px solid var(--color-border); vertical-align: top; overflow-wrap: anywhere; }
 tbody tr { transition: background var(--transition); }
 tbody tr:hover { background: #f7f7f7; }

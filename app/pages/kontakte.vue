@@ -14,6 +14,14 @@ interface Kontakt {
   notizen: string | null
 }
 
+const spalten = [
+  { key: 'name', label: 'Name', width: '28%' },
+  { key: 'typ', label: 'Typ', width: '16%' },
+  { key: 'ort', label: 'Ort', width: '20%' },
+  { key: 'kontakt', label: 'Kontakt', width: '26%' },
+  { key: 'kontaktnummer', label: 'Nr.', width: '10%', align: 'right' as const }
+]
+
 const { token } = useAuth()
 const { public: { apiBase } } = useRuntimeConfig()
 
@@ -141,12 +149,6 @@ onBeforeUnmount(() => beobachter?.disconnect())
 <template>
   <div class="kopf">
     <h1 class="heading">Kontakte</h1>
-    <button type="button" class="symbol" aria-label="Neuen Kontakt anlegen" @click="neu">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    </button>
-  </div>
   <div class="toolbar">
     <div v-if="filterOffen" id="typfilter" class="filtergruppe" role="group" aria-label="Nach Typ filtern">
       <button v-for="(label, key) in typen" :key="key" type="button" class="filter" :aria-pressed="typ === key" @click="filtern(key)">
@@ -172,36 +174,33 @@ onBeforeUnmount(() => beobachter?.disconnect())
       </button>
     </div>
   </div>
-
-  <p v-if="error" role="alert" class="alert">Kontakte konnten nicht geladen werden.</p>
-  <p v-else-if="!kontakte.length">Keine Kontakte gefunden.</p>
-  <div v-else class="scroll">
-    <table>
-      <thead>
-        <tr><th>Name</th><th>Typ</th><th>Ort</th><th>Kontakt</th><th class="nr">Nr.</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="k in kontakte" :key="k.id">
-          <td class="name">
-            <strong>{{ k.firmenname || k.ansprechpartner }}</strong>
-            <span v-if="k.firmenname && k.ansprechpartner" class="sub">{{ k.ansprechpartner }}</span>
-            <span v-if="k.notizen" class="sub notiz" :title="k.notizen">{{ k.notizen }}</span>
-          </td>
-          <td><span class="typ">{{ k.typ === 'beides' ? 'Kunde & Lieferant' : k.typ === 'kunde' ? 'Kunde' : 'Lieferant' }}</span></td>
-          <td>
-            {{ k.ort }}<template v-if="k.land !== 'DE'"> ({{ k.land }})</template>
-            <span class="sub">{{ k.strasse }}, {{ k.plz }}</span>
-          </td>
-          <td>
-            <a v-if="k.email" :href="`mailto:${k.email}`">{{ k.email }}</a>
-            <span v-if="k.telefon" class="sub">{{ k.telefon }}</span>
-            <span v-if="!k.email && !k.telefon" class="sub">–</span>
-          </td>
-          <td class="nr">{{ k.kontaktnummer }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <button type="button" class="symbol" aria-label="Neuen Kontakt anlegen" @click="neu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
   </div>
+
+  <DataTable :columns="spalten" :rows="kontakte" row-key="id" :error="error ? 'Kontakte konnten nicht geladen werden.' : ''" empty="Keine Kontakte gefunden.">
+    <template #cell-name="{ row: k }">
+      <strong class="name">{{ k.firmenname || k.ansprechpartner }}</strong>
+      <span v-if="k.firmenname && k.ansprechpartner" class="sub">{{ k.ansprechpartner }}</span>
+      <span v-if="k.notizen" class="sub notiz" :title="k.notizen">{{ k.notizen }}</span>
+    </template>
+    <template #cell-typ="{ row: k }">
+      <span v-if="k.typ !== 'lieferant'" class="typ typ--kunde">Kunde</span>
+      <span v-if="k.typ !== 'kunde'" class="typ">Lieferant</span>
+    </template>
+    <template #cell-ort="{ row: k }">
+      {{ k.ort }}<template v-if="k.land !== 'DE'"> ({{ k.land }})</template>
+      <span class="sub">{{ k.strasse }}, {{ k.plz }}</span>
+    </template>
+    <template #cell-kontakt="{ row: k }">
+      <a v-if="k.email" :href="`mailto:${k.email}`">{{ k.email }}</a>
+      <span v-if="k.telefon" class="sub">{{ k.telefon }}</span>
+      <span v-if="!k.email && !k.telefon" class="sub">–</span>
+    </template>
+  </DataTable>
 
   <div v-if="kontakte.length && !error" ref="ende" class="pager">
     <span>{{ kontakte.length }} von {{ meta?.total }} Kontakten</span>
@@ -262,7 +261,7 @@ onBeforeUnmount(() => beobachter?.disconnect())
 </template>
 
 <style scoped>
-.kopf { display: flex; align-items: center; justify-content: space-between; }
+.kopf { display: flex; align-items: center; gap: var(--space-s); margin-bottom: var(--space-m); }
 .dialog { width: min(640px, 92vw); max-height: 90vh; padding: var(--space-l); border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-bg); color: inherit; }
 .dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 .dform { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s) var(--space-m); }
@@ -272,7 +271,8 @@ onBeforeUnmount(() => beobachter?.disconnect())
 .voll { grid-column: 1 / -1; }
 .aktionen { display: flex; justify-content: flex-end; gap: var(--space-s); }
 @media (max-width: 720px) { .dform { grid-template-columns: 1fr; } }
-.toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-bottom: var(--space-m); }
+.kopf .heading { margin: 0; }
+.toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-left: auto; }
 .suche { display: flex; align-items: center; gap: var(--space-xs); }
 .filtergruppe { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .suche .field { width: 0; opacity: 0; transition: width var(--transition), opacity var(--transition); }
@@ -282,26 +282,12 @@ onBeforeUnmount(() => beobachter?.disconnect())
 .filter[aria-pressed='true'] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 .pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-top: var(--space-m); font-size: var(--font-size-nav); }
 .pager span { margin-right: auto; color: var(--color-muted); }
-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-th { position: sticky; top: var(--header-height); background: var(--color-bg); padding: var(--space-xs) var(--space-s); border-bottom: 1px solid var(--color-text); text-align: left; font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); color: var(--color-muted); white-space: nowrap; }
-td { padding: var(--space-s); border-bottom: 1px solid var(--color-border); vertical-align: top; overflow-wrap: anywhere; }
-tbody tr { transition: background var(--transition); }
-tbody tr:hover { background: #f7f7f7; }
 td > .sub, .name .sub { display: block; margin-top: 2px; font-size: 13px; }
-.name strong { font-weight: var(--font-weight-semibold); }
+.name { font-weight: var(--font-weight-semibold); }
 .notiz { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.typ { display: inline-block; padding: 2px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); font-size: 13px; white-space: nowrap; }
-.nr { text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.typ { display: inline-block; margin: 0 4px 4px 0; padding: 2px 10px; border: 1px solid #d4d4d4; border-radius: var(--radius-pill); font-size: 13px; white-space: nowrap; }
+.typ--kunde { border-color: transparent; background: #f0f0f0; }
 a { color: inherit; text-decoration-color: var(--color-line); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
 .sub { color: var(--color-muted); }
-
-/* Handy: jede Zeile wird ein kleiner Block */
-@media (max-width: 720px) {
-  thead { display: none; }
-  table, tbody, tr, td { display: block; }
-  tr { padding: var(--space-s) 0; border-bottom: 1px solid var(--color-border); }
-  td { padding: 2px 0; border: 0; }
-  td.nr { text-align: left; }
-}
 </style>

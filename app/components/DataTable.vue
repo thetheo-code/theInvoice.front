@@ -1,13 +1,20 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
 // Spalten: key (Feldname oder Slot-Name), label, width (z. B. '28%'), align ('right' für Zahlen)
 // Zelle anpassen: <template #cell-KEY="{ row }">; ohne Slot wird row[key] angezeigt
+// Sortieren: sortable an der Spalte + v-model:sort; Klick auf den Kopf wählt die Spalte, erneuter Klick dreht die Richtung
 defineProps<{
-  columns: { key: string, label: string, width?: string, align?: 'right' }[]
+  columns: { key: string, label: string, width?: string, align?: 'right', sortable?: boolean }[]
   rows: T[]
   rowKey: keyof T
   error?: string
   empty?: string
 }>()
+
+const sort = defineModel<{ key: string, dir: 'asc' | 'desc' }>('sort')
+
+function sortieren(key: string) {
+  sort.value = { key, dir: sort.value?.key === key && sort.value.dir === 'asc' ? 'desc' : 'asc' }
+}
 </script>
 
 <template>
@@ -17,7 +24,20 @@ defineProps<{
     <table v-else>
       <colgroup><col v-for="c in columns" :key="c.key" :style="{ width: c.width }"></colgroup>
       <thead>
-        <tr><th v-for="c in columns" :key="c.key" :class="{ nr: c.align === 'right' }">{{ c.label }}</th></tr>
+        <tr>
+          <th
+            v-for="c in columns" :key="c.key" :class="{ nr: c.align === 'right' }"
+            :aria-sort="sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined"
+          >
+            <button v-if="c.sortable" type="button" class="sortieren" :class="{ aktiv: sort?.key === c.key }" @click="sortieren(c.key)">
+              {{ c.label }}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" :class="{ ab: sort?.key === c.key && sort.dir === 'desc' }">
+                <path d="M12 19V5M6 11l6-6 6 6" />
+              </svg>
+            </button>
+            <template v-else>{{ c.label }}</template>
+          </th>
+        </tr>
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row[rowKey]">
@@ -36,6 +56,16 @@ defineProps<{
 table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 15px; }
 th { position: sticky; top: var(--header-height); z-index: 1; background: #f4f4f4; padding: var(--space-s); text-align: left; font-size: 13px; font-weight: var(--font-weight-semibold); color: #666; white-space: nowrap; }
 td { padding: var(--space-s); vertical-align: top; overflow-wrap: anywhere; transition: background var(--transition); }
+.sortieren { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sortieren svg { opacity: 0; transition: opacity var(--transition), transform var(--transition); }
+.sortieren.aktiv { color: var(--color-text); }
+.sortieren.aktiv svg { opacity: 1; }
+.sortieren svg.ab { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) {
+  .sortieren:hover svg { opacity: 0.4; }
+  .sortieren.aktiv:hover svg { opacity: 1; }
+}
+.nr .sortieren { flex-direction: row-reverse; }
 .nr { text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (min-width: 721px) {

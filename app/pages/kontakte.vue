@@ -15,11 +15,11 @@ interface Kontakt {
 }
 
 const spalten = [
-  { key: 'name', label: 'Name', width: '28%' },
-  { key: 'typ', label: 'Typ', width: '16%' },
-  { key: 'ort', label: 'Ort', width: '20%' },
+  { key: 'name', label: 'Name', width: '28%', sortable: true },
+  { key: 'typ', label: 'Typ', width: '16%', sortable: true },
+  { key: 'ort', label: 'Ort', width: '20%', sortable: true },
   { key: 'kontakt', label: 'Kontakt', width: '26%' },
-  { key: 'kontaktnummer', label: 'Nr.', width: '10%', align: 'right' as const }
+  { key: 'kontaktnummer', label: 'Nr.', width: '10%', align: 'right' as const, sortable: true }
 ]
 
 const { token } = useAuth()
@@ -30,6 +30,8 @@ const typ = ref<keyof typeof typen>('alle')
 const eingabe = ref('')
 const suche = ref('')
 const page = ref(1)
+const sortierung = ref<{ key: string, dir: 'asc' | 'desc' }>({ key: 'kontaktnummer', dir: 'asc' })
+watch(sortierung, () => { page.value = 1 })
 
 // erst suchen, wenn kurz nicht mehr getippt wird
 let timer: ReturnType<typeof setTimeout>
@@ -113,7 +115,9 @@ const { data, error, status, refresh } = await useFetch<{ data: Kontakt[], meta:
   query: computed(() => ({
     page: page.value,
     suche: suche.value || undefined,
-    typ: typ.value === 'alle' ? undefined : typ.value
+    typ: typ.value === 'alle' ? undefined : typ.value,
+    sortierung: sortierung.value.key,
+    richtung: sortierung.value.dir
   }))
 })
 
@@ -181,7 +185,7 @@ onBeforeUnmount(() => beobachter?.disconnect())
     </button>
   </div>
 
-  <DataTable :columns="spalten" :rows="kontakte" row-key="id" :error="error ? 'Kontakte konnten nicht geladen werden.' : ''" empty="Keine Kontakte gefunden.">
+  <DataTable v-model:sort="sortierung" :columns="spalten" :rows="kontakte" row-key="id" :error="error ? 'Kontakte konnten nicht geladen werden.' : ''" empty="Keine Kontakte gefunden.">
     <template #cell-name="{ row: k }">
       <strong class="name">{{ k.firmenname || k.ansprechpartner }}</strong>
       <span v-if="k.firmenname && k.ansprechpartner" class="sub">{{ k.ansprechpartner }}</span>

@@ -18,9 +18,12 @@ function sortieren(key: string) {
 </script>
 
 <template>
-  <div class="scroll">
+  <div class="scroll" :class="{ 'scroll--leer': !error && !rows.length }">
     <p v-if="error" role="alert" class="alert leer">{{ error }}</p>
-    <p v-else-if="!rows.length" class="leer">{{ empty ?? 'Keine Einträge.' }}</p>
+    <!-- eigener Inhalt über <template #empty>, sonst nur der Text aus empty -->
+    <div v-else-if="!rows.length" class="leer leer--zustand">
+      <slot name="empty"><p>{{ empty ?? 'Keine Einträge.' }}</p></slot>
+    </div>
     <table v-else>
       <colgroup><col v-for="c in columns" :key="c.key" :style="{ width: c.width }"></colgroup>
       <thead>
@@ -52,7 +55,14 @@ function sortieren(key: string) {
 
 <style scoped>
 .scroll { padding: 0 6px 6px; border-radius: 16px; background: #f4f4f4; }
+/* leere Liste: ohne grauen Rahmen, der Hinweis steht frei auf der Seite */
+.scroll--leer { padding: 0; background: none; }
 .leer { margin: 0; padding: var(--space-m); border-radius: 10px; background: var(--color-bg); }
+.leer--zustand { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: 72px var(--space-m); text-align: center; animation: einblenden 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.leer--zustand > p { margin: 0; color: var(--color-muted); }
+@keyframes einblenden { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .leer--zustand { animation-name: einblenden-ruhig; } }
+@keyframes einblenden-ruhig { from { opacity: 0; } }
 table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 15px; }
 th { position: sticky; top: var(--header-height); z-index: 1; background: #f4f4f4; padding: var(--space-s); text-align: left; font-size: 13px; font-weight: var(--font-weight-semibold); color: #666; white-space: nowrap; }
 td { padding: var(--space-s); vertical-align: top; overflow-wrap: anywhere; transition: background var(--transition); }

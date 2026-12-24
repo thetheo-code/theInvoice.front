@@ -70,6 +70,15 @@ function verlassen(e: FocusEvent) {
   if (!eingabe.value && !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) offen.value = false
 }
 
+const gefiltert = computed(() => !!suche.value || typ.value !== 'alle')
+
+function zuruecksetzen() {
+  schliessen()
+  suche.value = ''
+  typ.value = 'alle'
+  page.value = 1
+}
+
 function filtern(key: keyof typeof typen) {
   typ.value = key
   page.value = 1
@@ -186,6 +195,27 @@ onBeforeUnmount(() => beobachter?.disconnect())
   </div>
 
   <DataTable v-model:sort="sortierung" :columns="spalten" :rows="kontakte" row-key="id" :error="error ? 'Kontakte konnten nicht geladen werden.' : ''" empty="Keine Kontakte gefunden.">
+    <template #empty>
+      <span class="leer-symbol" aria-hidden="true">
+        <svg v-if="gefiltert" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        <svg v-else width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5A6.5 6.5 0 0 1 21.5 20" /></svg>
+      </span>
+      <template v-if="gefiltert">
+        <h2 class="leer-titel">Keine Treffer</h2>
+        <p class="leer-text">
+          <template v-if="suche">Nichts gefunden für „{{ suche }}“<template v-if="typ !== 'alle'"> unter {{ typen[typ] }}</template>.</template>
+          <template v-else>Es gibt noch keine {{ typen[typ] }}.</template>
+        </p>
+        <button type="button" class="filter leer-aktion" @click="zuruecksetzen">
+          {{ suche && typ !== 'alle' ? 'Suche & Filter' : suche ? 'Suche' : 'Filter' }} zurücksetzen
+        </button>
+      </template>
+      <template v-else>
+        <h2 class="leer-titel">Noch keine Kontakte</h2>
+        <p class="leer-text">Hier erscheinen Kunden und Lieferanten, sobald sie angelegt sind.</p>
+        <button type="button" class="btn leer-aktion" @click="neu">Kontakt anlegen</button>
+      </template>
+    </template>
     <template #cell-name="{ row: k }">
       <strong class="name">{{ k.firmenname || k.ansprechpartner }}</strong>
       <span v-if="k.firmenname && k.ansprechpartner" class="sub">{{ k.ansprechpartner }}</span>
@@ -288,6 +318,10 @@ onBeforeUnmount(() => beobachter?.disconnect())
 .pager span { margin-right: auto; color: var(--color-muted); }
 td > .sub, .name .sub { display: block; margin-top: 2px; font-size: 13px; }
 .name { font-weight: var(--font-weight-semibold); }
+.leer-symbol { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: var(--space-xs); border-radius: 50%; background: #f4f4f4; color: var(--color-muted); }
+.leer-titel { margin: 0; font-size: 17px; font-weight: var(--font-weight-semibold); }
+.leer-text { max-width: 40ch; margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.leer-aktion { margin-top: var(--space-s); }
 .notiz { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .typ { display: inline-block; margin: 0 4px 4px 0; padding: 2px 10px; border: 1px solid #d4d4d4; border-radius: var(--radius-pill); font-size: 13px; white-space: nowrap; }
 .typ--kunde { border-color: transparent; background: #f0f0f0; }

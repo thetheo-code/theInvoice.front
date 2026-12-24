@@ -1,5 +1,8 @@
 <script setup lang="ts">
-const { isLoggedIn, logout } = useAuth()
+const { logout } = useAuth()
+// an der Route statt am Token, damit Menü und Seite im selben Moment wechseln
+const route = useRoute()
+const isLoggedIn = computed(() => route.path !== '/login')
 
 async function onLogout() {
   await logout()

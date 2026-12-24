@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const { isLoggedIn } = useAuth()
+// an der Route statt am Token, damit Rahmen und Seite im selben Moment wechseln
+const route = useRoute()
+const isLoggedIn = computed(() => route.path !== '/login')
 </script>
 
 <template>

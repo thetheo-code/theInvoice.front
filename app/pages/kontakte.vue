@@ -85,6 +85,12 @@ function filtern(key: keyof typeof typen) {
 }
 
 const leer = () => ({ typ: 'kunde', kontaktnummer: '', firmenname: '', ansprechpartner: '', strasse: '', plz: '', ort: '', land: 'DE', email: '', telefon: '', notizen: '' })
+// alle Länder nach ISO 3166-1, Namen auf Deutsch vom Browser, alphabetisch sortiert
+const laenderNamen = new Intl.DisplayNames('de', { type: 'region' })
+const laender = ('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW')
+  .split(' ')
+  .map(code => ({ code, name: laenderNamen.of(code) ?? code }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'de'))
 const formTypen = { kunde: 'Kunde', lieferant: 'Lieferant', beides: 'Kunde & Lieferant' } as const
 const form = ref(leer())
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
@@ -105,6 +111,17 @@ function neu() {
   fehler.value = {}
   meldung.value = ''
   dialog.value?.showModal()
+  nummerVorschlagen()
+}
+
+// nächste freie Nummer eintragen, solange noch nichts getippt wurde; schlägt es fehl, bleibt das Feld leer
+async function nummerVorschlagen() {
+  try {
+    const { kontaktnummer } = await $fetch<{ kontaktnummer: string }>(`${apiBase}/kontakte/naechste-nummer`, {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token.value}` }
+    })
+    if (!form.value.kontaktnummer) form.value.kontaktnummer = kontaktnummer
+  } catch {}
 }
 
 async function speichern() {
@@ -271,12 +288,12 @@ onBeforeUnmount(() => beobachter?.disconnect())
           <div class="zeile zeile--nr">
             <label class="zelle">
               <span>Nr. <i aria-hidden="true">*</i></span>
-              <input v-model="form.kontaktnummer" class="eingabe" required autofocus>
+              <input v-model="form.kontaktnummer" class="eingabe" required>
               <small v-for="m in fehler.kontaktnummer" :key="m" class="alert">{{ m }}</small>
             </label>
             <label class="zelle">
               <span>Firmenname</span>
-              <input v-model="form.firmenname" class="eingabe" autocomplete="organization">
+              <input v-model="form.firmenname" class="eingabe" autocomplete="organization" autofocus>
               <small v-for="m in fehler.firmenname" :key="m" class="alert">{{ m }}</small>
             </label>
           </div>
@@ -313,7 +330,9 @@ onBeforeUnmount(() => beobachter?.disconnect())
             </label>
             <label class="zelle">
               <span>Land <i aria-hidden="true">*</i></span>
-              <input v-model="form.land" class="eingabe eingabe--land" required minlength="2" maxlength="2" autocomplete="country">
+              <select v-model="form.land" class="eingabe" required autocomplete="country">
+                <option v-for="l in laender" :key="l.code" :value="l.code">{{ l.name }}</option>
+              </select>
               <small v-for="m in fehler.land" :key="m" class="alert">{{ m }}</small>
             </label>
           </div>
@@ -374,7 +393,7 @@ onBeforeUnmount(() => beobachter?.disconnect())
 .karte { border-radius: 10px; background: var(--color-bg); overflow: hidden; }
 .zeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .zeile--nr { grid-template-columns: 7.5rem 1fr; }
-.zeile--ort { grid-template-columns: 7.5rem 1fr 5.5rem; }
+.zeile--ort { grid-template-columns: 7.5rem 1fr 11rem; }
 .zeile + .zeile { border-top: 1px solid var(--color-border); }
 .zelle { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px var(--space-s); cursor: text; transition: background var(--transition); }
 .zelle + .zelle { border-left: 1px solid var(--color-border); }
@@ -384,7 +403,6 @@ onBeforeUnmount(() => beobachter?.disconnect())
 .zelle:focus-within > span { color: var(--color-text); }
 @media (hover: hover) and (pointer: fine) { .zelle:hover { background: #fafafa; } }
 .eingabe { width: 100%; padding: 2px 0; border: 0; outline: 0; background: none; color: var(--color-text); font: inherit; font-size: 15px; caret-color: var(--color-text); resize: vertical; }
-.eingabe--land { text-transform: uppercase; }
 .zelle small { font-size: 13px; }
 /* Aktionen bleiben bei wenig Höhe unten sichtbar */
 .dfuss { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-xs); margin-bottom: -14px; padding: var(--space-s) 0 14px; background: #f4f4f4; }

@@ -91,6 +91,14 @@ const fehler = ref<Record<string, string[]>>({})
 const meldung = ref('')
 const speichert = ref(false)
 
+// weicher Fleck im Button folgt der Maus (Position direkt als CSS-Variable, ohne Vue-Rendering)
+function lichtFolgen(e: PointerEvent) {
+  const el = e.currentTarget as HTMLElement
+  const r = el.getBoundingClientRect()
+  el.style.setProperty('--x', `${e.clientX - r.left}px`)
+  el.style.setProperty('--y', `${e.clientY - r.top}px`)
+}
+
 function neu() {
   form.value = leer()
   fehler.value = {}
@@ -170,8 +178,8 @@ onBeforeUnmount(() => beobachter?.disconnect())
     </div>
     <!-- gefülltes Symbol: ein Filter ist aktiv, auch wenn die Auswahl zugeklappt ist -->
     <button
-      type="button" class="symbol" :aria-label="typ === 'alle' ? 'Filter' : `Filter, aktiv: ${typen[typ]}`"
-      :aria-expanded="filterOffen" aria-controls="typfilter" @click="filterOffen = !filterOffen"
+      type="button" class="symbol fleck" :aria-label="typ === 'alle' ? 'Filter' : `Filter, aktiv: ${typen[typ]}`"
+      :aria-expanded="filterOffen" aria-controls="typfilter" @click="filterOffen = !filterOffen" @pointermove="lichtFolgen"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" :fill="typ === 'alle' ? 'none' : 'currentColor'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 5h18l-7 8v6l-4-2v-4z" />
@@ -180,17 +188,18 @@ onBeforeUnmount(() => beobachter?.disconnect())
     <div class="suche" :class="{ 'suche--offen': offen }" @focusout="verlassen" @keydown.esc="escape">
       <input ref="feld" v-model="eingabe" class="field" type="search" placeholder="Suchen" aria-label="Kontakte suchen" :inert="!offen">
       <!-- mousedown.prevent: sonst klappt focusout das Feld vor dem Klick ein -->
-      <button ref="lupe" type="button" class="symbol" aria-label="Suche" :aria-expanded="offen" @mousedown.prevent @click="umschalten">
+      <button ref="lupe" type="button" class="symbol fleck" aria-label="Suche" :aria-expanded="offen" @mousedown.prevent @click="umschalten" @pointermove="lichtFolgen">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" />
         </svg>
       </button>
     </div>
   </div>
-    <button type="button" class="symbol" aria-label="Neuen Kontakt anlegen" @click="neu">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <button type="button" class="neu fleck" @click="neu" @pointermove="lichtFolgen">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
         <path d="M12 5v14M5 12h14" />
       </svg>
+      <span>Neuer Kontakt</span>
     </button>
   </div>
 
@@ -306,6 +315,36 @@ onBeforeUnmount(() => beobachter?.disconnect())
 .aktionen { display: flex; justify-content: flex-end; gap: var(--space-s); }
 @media (max-width: 720px) { .dform { grid-template-columns: 1fr; } }
 .kopf .heading { margin: 0; }
+.neu {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px 10px 12px; border: 0;
+  background: transparent; color: var(--color-text);
+  font: inherit; font-weight: var(--font-weight-semibold); cursor: pointer;
+}
+/* Hover-Effekt der Kopf-Buttons: hellgrauer Hintergrund, dazu ein weicher dunklerer Fleck unter der Maus */
+.fleck {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: 10px;
+  transition: background 300ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.fleck > * { position: relative; z-index: 1; }
+.fleck::before {
+  content: ''; position: absolute; top: 0; left: 0; z-index: 0;
+  width: 80px; height: 80px; border-radius: 50%;
+  background: rgb(0 0 0 / 0.07); filter: blur(16px);
+  transform: translate(calc(var(--x, 50%) - 50%), calc(var(--y, 50%) - 50%));
+  opacity: 0; transition: opacity 350ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+/* kleine Symbol-Buttons: kleinerer Fleck, sonst füllt er den ganzen Button und das Wandern ist nicht zu sehen */
+.symbol.fleck::before { width: 32px; height: 32px; filter: blur(8px); }
+.fleck:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .fleck:hover { background: #f4f4f4; }
+  .fleck:hover::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleck:active { transform: none; }
+}
 .toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-s); margin-left: auto; }
 .suche { display: flex; align-items: center; gap: var(--space-xs); }
 .filtergruppe { display: flex; flex-wrap: wrap; gap: var(--space-xs); }

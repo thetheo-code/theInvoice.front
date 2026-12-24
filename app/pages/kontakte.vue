@@ -85,6 +85,7 @@ function filtern(key: keyof typeof typen) {
 }
 
 const leer = () => ({ typ: 'kunde', kontaktnummer: '', firmenname: '', ansprechpartner: '', strasse: '', plz: '', ort: '', land: 'DE', email: '', telefon: '', notizen: '' })
+const formTypen = { kunde: 'Kunde', lieferant: 'Lieferant', beides: 'Kunde & Lieferant' } as const
 const form = ref(leer())
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const fehler = ref<Record<string, string[]>>({})
@@ -251,53 +252,102 @@ onBeforeUnmount(() => beobachter?.disconnect())
 
   <dialog ref="dialog" class="dialog" aria-labelledby="dialog-titel" @click.self="dialog?.close()">
     <form class="dform" @submit.prevent="speichern">
-      <h2 id="dialog-titel" class="dtitel">Neuer Kontakt</h2>
-      <label>Typ
-        <select v-model="form.typ" class="field">
-          <option value="kunde">Kunde</option>
-          <option value="lieferant">Lieferant</option>
-          <option value="beides">Kunde &amp; Lieferant</option>
-        </select>
-      </label>
-      <label>Kontaktnummer *
-        <input v-model="form.kontaktnummer" class="field" required>
-        <small v-for="m in fehler.kontaktnummer" :key="m" class="alert">{{ m }}</small>
-      </label>
-      <label>Firmenname
-        <input v-model="form.firmenname" class="field" autocomplete="organization">
-        <small v-for="m in fehler.firmenname" :key="m" class="alert">{{ m }}</small>
-      </label>
-      <label>Ansprechpartner
-        <input v-model="form.ansprechpartner" class="field" autocomplete="name">
-        <small v-for="m in fehler.ansprechpartner" :key="m" class="alert">{{ m }}</small>
-      </label>
-      <label class="voll">Straße *
-        <input v-model="form.strasse" class="field" required autocomplete="street-address">
-      </label>
-      <label>PLZ *
-        <input v-model="form.plz" class="field" required autocomplete="postal-code">
-      </label>
-      <label>Ort *
-        <input v-model="form.ort" class="field" required autocomplete="address-level2">
-      </label>
-      <label>Land (2 Buchstaben) *
-        <input v-model="form.land" class="field" required minlength="2" maxlength="2" autocomplete="country">
-        <small v-for="m in fehler.land" :key="m" class="alert">{{ m }}</small>
-      </label>
-      <label>E-Mail
-        <input v-model="form.email" class="field" type="email" autocomplete="email">
-        <small v-for="m in fehler.email" :key="m" class="alert">{{ m }}</small>
-      </label>
-      <label>Telefon
-        <input v-model="form.telefon" class="field" type="tel" autocomplete="tel">
-      </label>
-      <label class="voll">Notizen
-        <textarea v-model="form.notizen" class="field" rows="3" />
-      </label>
-      <p v-if="meldung" role="alert" class="alert voll">{{ meldung }}</p>
-      <div class="aktionen voll">
-        <button type="button" class="filter" @click="dialog?.close()">Abbrechen</button>
-        <button type="submit" class="btn" :disabled="speichert">{{ speichert ? '…' : 'Speichern' }}</button>
+      <div class="dkopf">
+        <h2 id="dialog-titel" class="dtitel">Neuer Kontakt</h2>
+        <button type="button" class="symbol fleck" aria-label="Schließen" @click="dialog?.close()" @pointermove="lichtFolgen">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+
+      <div class="dtyp" role="group" aria-label="Typ">
+        <button v-for="(label, key) in formTypen" :key="key" type="button" class="filter" :aria-pressed="form.typ === key" @click="form.typ = key">
+          {{ label }}
+        </button>
+      </div>
+
+      <section class="dgruppe">
+        <h3 class="dlabel">Kontakt</h3>
+        <div class="karte">
+          <div class="zeile zeile--nr">
+            <label class="zelle">
+              <span>Nr. <i aria-hidden="true">*</i></span>
+              <input v-model="form.kontaktnummer" class="eingabe" required autofocus>
+              <small v-for="m in fehler.kontaktnummer" :key="m" class="alert">{{ m }}</small>
+            </label>
+            <label class="zelle">
+              <span>Firmenname</span>
+              <input v-model="form.firmenname" class="eingabe" autocomplete="organization">
+              <small v-for="m in fehler.firmenname" :key="m" class="alert">{{ m }}</small>
+            </label>
+          </div>
+          <div class="zeile">
+            <label class="zelle">
+              <span>Ansprechpartner</span>
+              <input v-model="form.ansprechpartner" class="eingabe" autocomplete="name">
+              <small v-for="m in fehler.ansprechpartner" :key="m" class="alert">{{ m }}</small>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="dgruppe">
+        <h3 class="dlabel">Adresse</h3>
+        <div class="karte">
+          <div class="zeile">
+            <label class="zelle">
+              <span>Straße <i aria-hidden="true">*</i></span>
+              <input v-model="form.strasse" class="eingabe" required autocomplete="street-address">
+              <small v-for="m in fehler.strasse" :key="m" class="alert">{{ m }}</small>
+            </label>
+          </div>
+          <div class="zeile zeile--ort">
+            <label class="zelle">
+              <span>PLZ <i aria-hidden="true">*</i></span>
+              <input v-model="form.plz" class="eingabe" required autocomplete="postal-code" inputmode="numeric">
+              <small v-for="m in fehler.plz" :key="m" class="alert">{{ m }}</small>
+            </label>
+            <label class="zelle">
+              <span>Ort <i aria-hidden="true">*</i></span>
+              <input v-model="form.ort" class="eingabe" required autocomplete="address-level2">
+              <small v-for="m in fehler.ort" :key="m" class="alert">{{ m }}</small>
+            </label>
+            <label class="zelle">
+              <span>Land <i aria-hidden="true">*</i></span>
+              <input v-model="form.land" class="eingabe eingabe--land" required minlength="2" maxlength="2" autocomplete="country">
+              <small v-for="m in fehler.land" :key="m" class="alert">{{ m }}</small>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="dgruppe">
+        <h3 class="dlabel">Erreichbarkeit</h3>
+        <div class="karte">
+          <div class="zeile">
+            <label class="zelle">
+              <span>E-Mail</span>
+              <input v-model="form.email" class="eingabe" type="email" autocomplete="email">
+              <small v-for="m in fehler.email" :key="m" class="alert">{{ m }}</small>
+            </label>
+            <label class="zelle">
+              <span>Telefon</span>
+              <input v-model="form.telefon" class="eingabe" type="tel" autocomplete="tel">
+              <small v-for="m in fehler.telefon" :key="m" class="alert">{{ m }}</small>
+            </label>
+          </div>
+          <div class="zeile">
+            <label class="zelle">
+              <span>Notizen</span>
+              <textarea v-model="form.notizen" class="eingabe" rows="2" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <div class="dfuss">
+        <p v-if="meldung" role="alert" class="alert dmeldung">{{ meldung }}</p>
+        <button type="button" class="abbrechen fleck" @click="dialog?.close()" @pointermove="lichtFolgen"><span>Abbrechen</span></button>
+        <button type="submit" class="btn speichern" :disabled="speichert">{{ speichert ? 'Speichert …' : 'Kontakt speichern' }}</button>
       </div>
     </form>
   </dialog>
@@ -305,15 +355,75 @@ onBeforeUnmount(() => beobachter?.disconnect())
 
 <style scoped>
 .kopf { display: flex; align-items: center; gap: var(--space-s); margin-bottom: var(--space-m); }
-.dialog { width: min(640px, 92vw); max-height: 90vh; padding: var(--space-l); border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-bg); color: inherit; }
-.dialog::backdrop { background: rgb(0 0 0 / 0.4); }
-.dform { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s) var(--space-m); }
-.dform label { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-nav); color: var(--color-muted); }
-.dform small { font-size: 13px; }
-.dtitel { grid-column: 1 / -1; margin: 0; }
-.voll { grid-column: 1 / -1; }
-.aktionen { display: flex; justify-content: flex-end; gap: var(--space-s); }
-@media (max-width: 720px) { .dform { grid-template-columns: 1fr; } }
+/* Dialog im Stil der Tabelle: grauer Rahmen, weiße Karten, Trennlinien */
+.dialog {
+  width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 48px);
+  padding: 0; border: 0; border-radius: 16px;
+  background: #f4f4f4; color: inherit;
+  box-shadow: 0 24px 64px -12px rgb(0 0 0 / 0.25), 0 2px 8px rgb(0 0 0 / 0.06);
+  overscroll-behavior: contain;
+}
+.dialog::backdrop { background: rgb(0 0 0 / 0.32); }
+.dform { padding: 6px 14px 14px; }
+.dkopf { display: flex; align-items: center; justify-content: space-between; padding: var(--space-xs) var(--space-xs) 0 var(--space-s); }
+.dtitel { margin: 0; font-size: 17px; font-weight: var(--font-weight-semibold); }
+.dtyp { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--space-xs) var(--space-s) 0; }
+.dtyp .filter { background: var(--color-bg); border-color: transparent; transition: background var(--transition), color var(--transition); }
+.dtyp .filter[aria-pressed='true'] { background: var(--color-primary); color: var(--color-on-primary); }
+.dlabel { margin: 0; padding: var(--space-s) var(--space-s) var(--space-xs); font-size: 13px; font-weight: var(--font-weight-semibold); color: #666; }
+.karte { border-radius: 10px; background: var(--color-bg); overflow: hidden; }
+.zeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.zeile--nr { grid-template-columns: 7.5rem 1fr; }
+.zeile--ort { grid-template-columns: 7.5rem 1fr 5.5rem; }
+.zeile + .zeile { border-top: 1px solid var(--color-border); }
+.zelle { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px var(--space-s); cursor: text; transition: background var(--transition); }
+.zelle + .zelle { border-left: 1px solid var(--color-border); }
+.zelle > span { font-size: 13px; font-weight: var(--font-weight-semibold); color: #666; transition: color var(--transition); }
+.zelle i { font-style: normal; color: var(--color-muted); }
+.zelle:focus-within { background: #fafafa; }
+.zelle:focus-within > span { color: var(--color-text); }
+@media (hover: hover) and (pointer: fine) { .zelle:hover { background: #fafafa; } }
+.eingabe { width: 100%; padding: 2px 0; border: 0; outline: 0; background: none; color: var(--color-text); font: inherit; font-size: 15px; caret-color: var(--color-text); resize: vertical; }
+.eingabe--land { text-transform: uppercase; }
+.zelle small { font-size: 13px; }
+/* Aktionen bleiben bei wenig Höhe unten sichtbar */
+.dfuss { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-xs); margin-bottom: -14px; padding: var(--space-s) 0 14px; background: #f4f4f4; }
+.dmeldung { margin-right: auto; padding-left: var(--space-xs); font-size: 13px; }
+.abbrechen { padding: 10px 16px; border: 0; background: transparent; color: var(--color-text); font: inherit; font-size: 15px; font-weight: var(--font-weight-semibold); cursor: pointer; }
+.speichern { padding: 10px 20px; font-size: 15px; }
+@media (max-width: 560px) {
+  .zeile, .zeile--nr, .zeile--ort { grid-template-columns: 1fr; }
+  .zelle + .zelle { border-left: 0; border-top: 1px solid var(--color-border); }
+}
+
+/* Öffnen: von leicht unten und etwas kleiner einblenden, Karten folgen kurz nacheinander.
+   Schließen läuft über dieselbe Transition rückwärts (display/overlay halten den Dialog so lange sichtbar). */
+.dialog, .dialog::backdrop {
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+.dialog:not([open]) { opacity: 0; transform: translateY(6px) scale(0.98); }
+.dialog:not([open])::backdrop { opacity: 0; }
+.dialog[open] { opacity: 1; transform: none; transition-duration: 320ms; }
+.dialog[open]::backdrop { opacity: 1; transition-duration: 320ms; }
+@starting-style {
+  .dialog[open] { opacity: 0; transform: translateY(16px) scale(0.96); }
+  .dialog[open]::backdrop { opacity: 0; }
+}
+.dialog[open] :is(.dtyp, .dgruppe, .dfuss) { animation: aufsteigen 360ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+.dialog[open] .dgruppe:nth-of-type(1) { animation-delay: 40ms; }
+.dialog[open] .dgruppe:nth-of-type(2) { animation-delay: 80ms; }
+.dialog[open] .dgruppe:nth-of-type(3) { animation-delay: 120ms; }
+.dialog[open] .dfuss { animation-delay: 160ms; }
+@keyframes aufsteigen { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dialog:not([open]), .dialog[open] { transform: none; }
+  @starting-style { .dialog[open] { transform: none; } }
+  .dialog[open] :is(.dtyp, .dgruppe, .dfuss) { animation-name: einblenden-ruhig; }
+}
+@keyframes einblenden-ruhig { from { opacity: 0; } }
 .kopf .heading { margin: 0; }
 .neu {
   display: inline-flex; align-items: center; gap: 8px;
